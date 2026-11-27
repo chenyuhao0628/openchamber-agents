@@ -14,7 +14,7 @@ English | [简体中文](#简体中文)
 - Detects external edits, corrupted libraries and permission errors instead of silently overwriting.
 - No background service, model calls, session sending or network requests.
 - Only touches `~/.config/opencode/AGENTS.md` and `~/.config/openchamber/agents-manager/**`.
-- Uses SDK 2.7.2; on OpenChamber 2.7.0+ non-Latin-1 project paths work through the fixed directory-header encoding.
+- Version 0.2.3 uses SDK 2.8.1 and no longer attributes generic file errors to non-Latin-1 project paths. Permission, timeout and uncertain-write diagnostics remain distinct; no new permissions are required.
 - Work Status header controls republish after a project or session directory change, so Refresh / Manage stay visible without folding the section.
 
 - Panel and Work Status copy follow the host language (Simplified Chinese or English).
@@ -40,7 +40,9 @@ Requires OpenChamber **2.4.0 or newer**; **2.7.0** is recommended for projects w
 
 ## 简体中文
 
-当前版本 **0.2.2**，核对日期 **2026-11-16**。面板文案跟随宿主语言在简体中文和英文间切换。在 OpenChamber 中管理多个全局 `AGENTS.md` 方案：编辑、Token 预算估算、Markdown 大纲快速跳转、未匹配实际全局规则时的纳管与只读对比、差异预览、启用、备份恢复。支持右侧独立面板和工作状态摘要，跟随宿主主题。
+当前版本 **0.2.3**，核对日期 **2026-11-27**。面板文案跟随宿主语言在简体中文和英文间切换。在 OpenChamber 中管理多个全局 `AGENTS.md` 方案：编辑、Token 预算估算、Markdown 大纲快速跳转、未匹配实际全局规则时的纳管与只读对比、差异预览、启用、备份恢复。支持右侧独立面板和工作状态摘要，跟随宿主主题。
+
+0.2.3 升级 SDK 至 `2.8.1`；通用文件接口异常不再被误判成旧版中文路径缺陷。保留按操作对象区分错误、写入结果不确定时先回读的提示；不新增权限，不修改规则加载机制。
 
 0.2.2 将 `@openchamber/sdk` 升级至 `2.7.2`（支持宿主字体缩放 `len()` 几何样式与最新校验契约）。
 
@@ -75,7 +77,7 @@ https://github.com/chenyuhao0628/openchamber-agents
 
 分享给其他用户时，在扩展目录执行 `npm run share`，构建后生成 `dist/openchamber-agents-<版本>.zip`；接收方在 **设置 → 扩展 → 添加扩展** 中选择该 zip 即可安装（无需解压），zip 内附 `安装说明.md` 与完整 README。发行包只包含宿主安装所需的清单、两个 HTML 入口、两个面板脚本与两份说明文档，不含源码、测试与依赖。
 
-清单保守要求 OpenChamber `>=2.4.0`，开发 SDK 为 `2.7.2`。本机此前验证环境为 OpenChamber 2.4.0；2.7.0+ 已修复非 Latin-1 项目路径的目录请求头，建议在 2.7.0 及以上版本使用。SDK 版本与宿主版本是两回事，版本声明不代表所有版本均验证。此扩展没有后台服务、模型调用、会话发送和网络请求权限。若宿主提示文件授权不足，在扩展设置检查声明范围。
+清单保守要求 OpenChamber `>=2.4.0`，开发 SDK 为 `2.8.1`。本机此前验证环境为 OpenChamber 2.4.0；2.7.0+ 已修复非 Latin-1 项目路径的目录请求头，建议在 2.7.0 及以上版本使用。SDK 版本与宿主版本是两回事，版本声明不代表所有版本均验证。此扩展没有后台服务、模型调用、会话发送和网络请求权限。若宿主提示文件授权不足，在扩展设置检查声明范围。
 
 ## 日常使用
 
@@ -111,7 +113,7 @@ https://github.com/chenyuhao0628/openchamber-agents
 
 **OpenChamber 2.7.0 已修复这条路径。** 2.7.0 的 `guestFileOperation` 改为把目录作为普通 header 条目交给 `runtimeFetch`；`runtimeFetch` 对非 Latin-1 值做 `encodeURIComponent`，并附加 `x-opencode-directory-encoding: uri` 供服务端解码。源码位置：[2.7.0 files.ts](https://github.com/openchamber/openchamber/blob/v2.7.0/packages/ui/src/lib/guests/files.ts) 与 [runtime-fetch.ts](https://github.com/openchamber/openchamber/blob/v2.7.0/packages/ui/src/lib/runtime-fetch.ts)。0.1.8 已升级到 SDK 2.7.0；在 2.7.0 宿主上，中文项目路径应恢复正常读写。真实宿主仍建议用含中文路径的新会话做一次人工复测，不能只凭源码核对宣告所有远程/旧版环境都通过。
 
-0.1.5 保留的错误诊断仍有意义：它会指出失败的是全局规则、方案库还是备份，并在旧宿主上显示中文原因。重新读取核心文件失败时保留已有内容和草稿，明确标注仍为上次读取结果；写入失败不鼓励盲目重复提交。只记录错误类型与目录字符类别，不输出目录原文或规则内容。
+0.2.3 保留失败对象（全局规则、方案库或备份）及权限、超时等可确认原因，但不再凭通用错误文本和目录字符推断旧宿主缺陷。重新读取核心文件失败时保留已有内容和草稿，明确标注仍为上次读取结果；写入失败不鼓励盲目重复提交。诊断不采集目录原文或规则内容。
 
 ## 已知限制
 

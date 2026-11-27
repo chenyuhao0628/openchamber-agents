@@ -10,7 +10,7 @@ test('missing file is empty state; denied file is an error, never empty data', a
   const denied = hostFiles(mock('NOT_GRANTED')); await assert.rejects(denied.read('fixture')); await assert.rejects(denied.list('fixture'));
 });
 
-test('global file errors identify the operation and current directory compatibility issue without disclosing paths', async () => {
+test('generic host failures identify the operation without blaming Chinese paths', async () => {
   let directoryChanged: (directory: string | null) => void = () => {};
   const failure = Object.assign(new Error('Extension operation failed.'), { code: 'HOST_REJECTED' });
   const mock = {
@@ -30,7 +30,8 @@ test('global file errors identify the operation and current directory compatibil
       assert.ok(error instanceof FileOperationError);
       assert.equal(error.code, 'HOST_REJECTED'); assert.equal(error.cause, failure);
       const message = explainError(error);
-      assert.ok(message.includes(label)); assert.match(message, /目录含中文/);
+       assert.ok(message.includes(label)); assert.match(message, /未提供具体原因/);
+       assert.doesNotMatch(message, /触发|目录含中文/);
       assert.doesNotMatch(message, /fixture|中文目录|Extension operation failed/);
       return true;
     });
@@ -46,7 +47,7 @@ test('global file errors identify the operation and current directory compatibil
   }
 });
 
-test('failure diagnosis uses the directory observed when the request starts', async () => {
+test('directory changes cannot turn an opaque failure into a claimed path bug', async () => {
   let directoryChanged: (directory: string | null) => void = () => {};
   const mock = {
     ...contextMock(),
@@ -60,7 +61,7 @@ test('failure diagnosis uses the directory observed when the request starts', as
 
 test('permission and timeout failures remain distinct from host compatibility errors', async () => {
   for (const [code, expected] of [['NOT_GRANTED', /设置 → 扩展/], ['DENIED', /文件权限不足/], ['HOST_TIMEOUT', /宿主响应超时/], ['BAD_PATH', /授权范围/]] as const) {
-    const error = new FileOperationError('read', LIBRARY_PATH, { code }, true);
+    const error = new FileOperationError('read', LIBRARY_PATH, { code });
     assert.match(explainError(error), expected); assert.doesNotMatch(explainError(error), /目录含中文/);
   }
 });
