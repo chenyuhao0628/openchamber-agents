@@ -1,5 +1,6 @@
 /* Shared foundation for OpenChamber extensions. Colors and fonts belong to the host. */
 :root {
+  scrollbar-gutter: stable;
   --ext-bg: var(--surface-background, var(--oc-bg, transparent));
   --ext-space-1: 4px;
   --ext-space-2: 8px;
@@ -52,7 +53,7 @@ button, input, textarea, select { font: inherit; }
   -webkit-font-smoothing: antialiased;
 }
 .ext-container { container-type: inline-size; }
-.ext :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+.ext :where(a, button, input, select, textarea, summary, [tabindex]):not([class*="oc-sdk-"]):focus-visible {
   outline: 2px solid var(--oc-focus, CanvasText);
   outline-offset: 2px;
 }

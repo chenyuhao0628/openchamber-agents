@@ -42,12 +42,14 @@ document.querySelector('#root')!.append(app);
 
 let busy = false;
 let initialized = false;
+let pendingLocaleRefresh = false;
 let statusControlsSupported = false;
 let statusControlSignature = '';
+let statusControlsEpoch = 0;
 
 const triggerManage = () => {
   message.hidden = true;
-  void openManager(host, { id: 'agents-manager', name: t('规则方案') }).catch(error => {
+  void openManager(host, { id: 'agents-manager', name: t('规则方案'), locale: i18n.locale }).catch(error => {
     message.hidden = false;
     message.dataset.tone = 'error';
     message.textContent = error instanceof Error ? error.message : explainError(error, t);
@@ -55,8 +57,11 @@ const triggerManage = () => {
 };
 
 const syncStatusControls = () => {
-  actions.hidden = statusControlsSupported;
-  if (!statusControlsSupported) return;
+  if (!statusControlsSupported) {
+    statusControlSignature = '';
+    actions.hidden = false;
+    return;
+  }
   const controls: GuestStatusControl[] = [
     { kind: 'button', id: 'refresh', label: t('刷新'), disabled: busy || !initialized },
     { kind: 'button', id: 'manage', label: t('管理'), disabled: !initialized },
@@ -64,7 +69,12 @@ const syncStatusControls = () => {
   const signature = JSON.stringify(controls);
   if (signature === statusControlSignature) return;
   statusControlSignature = signature;
-  void host.setStatusControls(controls).catch(() => {
+  const epoch = ++statusControlsEpoch;
+  void host.setStatusControls(controls).then(() => {
+    if (epoch !== statusControlsEpoch || !statusControlsSupported) return;
+    actions.hidden = true;
+  }).catch(() => {
+    if (epoch !== statusControlsEpoch) return;
     statusControlsSupported = false;
     statusControlSignature = '';
     actions.hidden = false;
@@ -74,6 +84,7 @@ const syncStatusControls = () => {
 const refresh = async () => {
   if (busy) return;
   busy = true;
+  pendingLocaleRefresh = false;
   button.update({ loading: true });
   syncStatusControls();
   try {
@@ -103,6 +114,10 @@ const refresh = async () => {
     busy = false;
     button.update({ loading: false });
     syncStatusControls();
+    if (pendingLocaleRefresh) {
+      pendingLocaleRefresh = false;
+      void refresh();
+    }
   }
 };
 
@@ -144,8 +159,11 @@ host.onReady(context => {
     statusControlSignature = '';
     syncStatusControls();
     if (changed) {
-      note.textContent = t('全局 AGENTS.md');
-      void refresh();
+      if (busy) pendingLocaleRefresh = true;
+      else {
+        note.textContent = t('全局 AGENTS.md');
+        void refresh();
+      }
     }
   }
 });

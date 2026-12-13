@@ -35,13 +35,17 @@
 .ag-status-footer .oc-sdk-btn { min-height: 26px; padding: 0 6px; font-weight: 400; }
 html[data-oc-surface="status"] { --ext-bg: transparent; height: auto; }
 html[data-oc-surface="status"] body, html[data-oc-surface="status"] #root { height: auto; overflow: auto; background: transparent; }
-@container (max-width: 310px) {
-  .ag-header { padding: 10px 12px 8px; }
-  .ag-scroll { padding: 12px; }
-  .ag-footer { padding: 10px 12px; }
+@supports (container-type: inline-size) {
+  @container (max-width: 310px) {
+    .ag-header { padding: 10px 12px 8px; }
+    .ag-scroll { padding: 12px; }
+    .ag-footer { padding: 10px 12px; }
+  }
 }
-@media (max-width: 320px) {
-  .ag-header { padding: 10px 12px 8px; }
-  .ag-scroll { padding: 12px; }
-  .ag-footer { padding: 10px 12px; }
+@supports not (container-type: inline-size) {
+  @media (max-width: 320px) {
+    .ag-header { padding: 10px 12px 8px; }
+    .ag-scroll { padding: 12px; }
+    .ag-footer { padding: 10px 12px; }
+  }
 }

@@ -1,4 +1,4 @@
-import { connectHost } from '@openchamber/sdk';
+import { connectHost, GUEST_CLIPBOARD_TEXT_MAX } from '@openchamber/sdk';
 import { applyHostReady } from '@openchamber/sdk/ui';
 import { createRepository, validateDraft } from '../core/repository.ts';
 import { ConflictError, GLOBAL_PATH, MAX_CONTENT, matchedProfile, type Loaded } from '../core/types.ts';
@@ -63,18 +63,27 @@ const notice = (message: string, tone: State['tone'] = 'info') => {
   state.tone = tone;
 };
 
+let copyEpoch = 0;
 const copyText = async (value: string, okMessage: string) => {
-  try {
-    await host.writeClipboard(value);
-    notice(okMessage, 'success');
-  } catch {
+  const epoch = ++copyEpoch;
+  const tooLong = value.length > GUEST_CLIPBOARD_TEXT_MAX;
+  let copied = false;
+  if (!tooLong) {
+    try {
+      await host.writeClipboard(value);
+      copied = true;
+    } catch { /* fall back to browser clipboard */ }
+  }
+  if (!copied) {
     try {
       await navigator.clipboard.writeText(value);
-      notice(okMessage, 'success');
-    } catch {
-      notice(t('剪贴板不可用，请手动复制。'), 'warning');
-    }
+      copied = true;
+    } catch { /* report below */ }
   }
+  if (epoch !== copyEpoch || state.busy) return;
+  if (copied) notice(okMessage, 'success');
+  else if (tooLong) notice(t('内容超过 {max} 字符的剪贴板上限，请导出文件或在编辑框全选复制。', { max: GUEST_CLIPBOARD_TEXT_MAX.toLocaleString(i18n.locale) }), 'warning');
+  else notice(t('剪贴板不可用，请手动复制。'), 'warning');
   render();
 };
 
@@ -157,8 +166,21 @@ const refresh = async () => {
   }
   state.review = null;
   state.reviewInvalid = false;
-  state.backups = await repo.listBackups();
-  notice(keepDraft ? t('已重新读取磁盘状态，当前草稿已保留。保存会以新读取的方案库为基础。') : t('已读取全局文件与方案库。'), 'info');
+  let backupsWarning = false;
+  try {
+    state.backups = await repo.listBackups();
+    if (state.backup && !state.backups.includes(state.backup.id)) state.backup = null;
+  } catch {
+    backupsWarning = true;
+  }
+  notice(
+    backupsWarning
+      ? t('已读取全局文件与方案库，但备份列表读取失败。')
+      : keepDraft
+        ? t('已重新读取磁盘状态，当前草稿已保留。保存会以新读取的方案库为基础。')
+        : t('已读取全局文件与方案库。'),
+    backupsWarning ? 'warning' : 'info',
+  );
 };
 
 const select = (id: string) => guard(() => {
@@ -169,7 +191,12 @@ const select = (id: string) => guard(() => {
 const actions: Record<Action, () => void> = {
   refresh: () => { void run(refresh); },
   new: () => guard(() => { useDraft({ name: uniqueDraftName(t('新方案')), content: '' }, true); view.focusName(); }),
-  copy: () => guard(() => { useDraft({ name: uniqueDraftName(`${state.draft.name.slice(0, 52)}${t(' 副本')}`), content: state.draft.content }, true); view.focusName(); }),
+  copy: () => guard(() => {
+    const suffix = t(' 副本');
+    const maxBase = Math.max(1, 56 - suffix.length);
+    useDraft({ name: uniqueDraftName(`${state.draft.name.slice(0, maxBase)}${suffix}`), content: state.draft.content }, true);
+    view.focusName();
+  }),
   import: () => guard(() => view.pickFile()),
   importGlobal: () => guard(() => {
     if (!state.loaded || !state.loaded.global.exists) return;
@@ -299,7 +326,7 @@ const actions: Record<Action, () => void> = {
   restore: () => {
     void run(async () => {
       if (state.backup) {
-        state.review = await repo.reviewBackup(state.backup.id);
+        state.review = await repo.reviewBackup(state.backup.id, i18n.locale);
         state.reviewInvalid = false;
       }
     });

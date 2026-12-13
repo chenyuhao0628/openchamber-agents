@@ -49,7 +49,7 @@ export const createRepository = (files: Files, now = Date.now, uuid: () => strin
     return { raw: initialize ? await writeLibrary(library, null) : null, library, global };
   };
   const save = async (loaded: Loaded, draft: { id?: string; name: string; content: string }): Promise<Loaded> => {
-    validateDraft(draft.name, draft.content);
+    validateDraft(draft.name, draft.content, t);
     const library = structuredClone(loaded.library);
     const existing = draft.id ? library.profiles.find(profile => profile.id === draft.id) : undefined;
     if (draft.id && !existing) throw new ConflictError(t('此方案已不在方案库中，请重新读取。'));
@@ -120,9 +120,9 @@ export const createRepository = (files: Files, now = Date.now, uuid: () => strin
       return data;
     } catch { throw new Error(t('备份缺失或格式有误，未修改全局文件。')); }
   };
-  const reviewBackup = async (id: string): Promise<Review> => {
+  const reviewBackup = async (id: string, locale?: string): Promise<Review> => {
     const backup = await readBackup(id);
-    return { source: 'backup', name: new Date(backup.createdAt).toLocaleString(), content: backup.content, before: await readGlobal() };
+    return { source: 'backup', name: new Date(backup.createdAt).toLocaleString(locale), content: backup.content, before: await readGlobal() };
   };
   const exportProfile = async (profile: Profile): Promise<string> => {
     if (!validId(profile.id)) throw new Error(t('方案编号无效。'));
