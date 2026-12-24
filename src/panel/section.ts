@@ -7,6 +7,7 @@ import { currentLabel, el } from './view.ts';
 import native from '../../ui/native.css';
 import { openManager } from '../../ui/navigation.ts';
 import { installScrollbarActivity } from '../../ui/scrollbar.ts';
+import { createStatusSummary } from '../../ui/status-summary.ts';
 import layout from './styles/layout.css';
 import components from './styles/components.css';
 import { applyDocumentLanguage, i18n } from './i18n.ts';
@@ -18,6 +19,7 @@ document.head.append(style);
 installScrollbarActivity(document);
 
 const host = connectHost();
+const statusSummary = createStatusSummary(host);
 const repo = createRepository(hostFiles(host, t), Date.now, () => crypto.randomUUID(), t);
 const app = el('section', 'ext ag-section');
 const dot = el('span', 'ag-status-dot');
@@ -91,6 +93,7 @@ const refresh = async () => {
     const loaded = await repo.load(false);
     title.textContent = currentLabel(loaded, t);
     title.title = title.textContent;
+    statusSummary.set(title.textContent);
     const matched = Boolean(matchedProfile(loaded));
     dot.dataset.tone = matched
       ? 'success'
@@ -106,6 +109,7 @@ const refresh = async () => {
   } catch (error) {
     dot.dataset.tone = 'error';
     title.textContent = t('未读取');
+    statusSummary.set(title.textContent);
     note.textContent = t('全局 AGENTS.md');
     message.textContent = explainError(error, t);
     message.dataset.tone = 'error';
@@ -151,6 +155,7 @@ host.onReady(context => {
   manage.update({ label: t('管理') });
   manageButton.setAttribute('aria-label', t('管理规则方案'));
   statusControlsSupported = context.surface === 'status' && context.features?.statusControls === true;
+  statusSummary.ready(context);
   if (!initialized) {
     initialized = true;
     syncStatusControls();
